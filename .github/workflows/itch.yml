@@ -1,0 +1,26 @@
+# Publica Cistella! a itch.io automàticament cada vegada que canvia el joc.
+# Necessita el secret BUTLER_API_KEY (clau d'API d'itch.io) a Settings → Secrets and variables → Actions.
+name: Publica a itch.io
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["afins/**", "stats.html", ".github/**"]
+  workflow_dispatch:
+jobs:
+  itch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepara el paquet del joc
+        run: |
+          mkdir build
+          cp index.html fotos.json manifest.webmanifest icon-32.png icon-180.png icon-192.png icon-512.png build/
+          cp -r fotos build/
+      - name: Puja'l a itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then echo "Encara no hi ha la clau BUTLER_API_KEY: no es publica a itch.io."; exit 0; fi
+          curl -sSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip && chmod +x butler
+          ./butler push build siskubates/cistella:html5 --userversion "${GITHUB_SHA::7}"
